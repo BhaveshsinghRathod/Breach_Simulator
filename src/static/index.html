@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breach Simulator Terminal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .scanline { background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.2)); background-size: 100% 4px; }
+    </style>
+</head>
+<body class="bg-[#0b0f14] text-slate-300 font-mono h-screen p-8 flex justify-center items-center relative overflow-hidden">
+    <div class="absolute inset-0 scanline pointer-events-none opacity-50 z-50"></div>
+
+    <div class="w-full max-w-3xl bg-[#030712] border border-white/10 rounded-xl shadow-[0_0_50px_rgba(34,197,94,0.1)] flex flex-col h-[600px]">
+        <div class="p-4 border-b border-white/10 flex justify-between items-center bg-[#11161d] rounded-t-xl">
+            <span class="text-[#22c55e] font-bold tracking-widest text-sm uppercase">SOC Terminal // IR-Active</span>
+            <div class="flex gap-4 text-xs font-bold">
+                <span id="ui-containment" class="text-blue-400">Containment: 0%</span>
+                <span id="ui-impact" class="text-red-400">Impact: $0</span>
+            </div>
+        </div>
+
+        <div id="terminal-logs" class="flex-grow p-6 overflow-y-auto space-y-4 text-sm leading-relaxed">
+            <div class="text-slate-500 italic">Establishing secure connection to Incident Response backend...</div>
+        </div>
+
+        <div id="controls" class="p-4 border-t border-white/10 bg-[#11161d] rounded-b-xl flex flex-col gap-2">
+            </div>
+    </div>
+
+    <script>
+        let currentNodeId = null;
+
+        function formatLog(text) {
+            return text
+                .replace(/\[FATAL\]/g, '<span class="text-red-500 font-black animate-pulse">[FATAL]</span>')
+                .replace(/\[SUCCESS\]/g, '<span class="text-[#22c55e] font-black">[SUCCESS]</span>')
+                .replace(/\[SYSTEM ALERT\]/g, '<span class="text-yellow-500 font-bold">[SYSTEM ALERT]</span>');
+        }
+
+        async function loadNode(nodeId, fromAction = false) {
+            try {
+                let url = `/api/node/${nodeId}`;
+                if (fromAction && currentNodeId) {
+                    url = `/api/action/${currentNodeId}/${nodeId}`;
+                }
+                
+                const response = await fetch(url, { method: fromAction ? 'POST' : 'GET' });
+                if (!response.ok) throw new Error("Security policy blocked state transition.");
+                
+                const data = await response.json();
+                currentNodeId = data.id;
+
+                // Update Metrics
+                document.getElementById('ui-containment').innerText = `Containment: ${data.containment}`;
+                document.getElementById('ui-impact').innerText = `Impact: ${data.impact}`;
+
+                // Append Log
+                const logs = document.getElementById('terminal-logs');
+                const logEntry = document.createElement('div');
+                logEntry.innerHTML = `> ${formatLog(data.text)}`;
+                logs.appendChild(logEntry);
+                logs.scrollTop = logs.scrollHeight;
+
+                // Update Buttons
+                const controls = document.getElementById('controls');
+                controls.innerHTML = '';
+                
+                if (data.choices.length === 0) {
+                    controls.innerHTML = `<button onclick="location.reload()" class="w-full py-2 bg-slate-800 text-white font-bold rounded">RESTART SIMULATION</button>`;
+                } else {
+                    data.choices.forEach(choice => {
+                        const btn = document.createElement('button');
+                        btn.className = "w-full py-2 bg-white/5 hover:bg-[#22c55e]/20 hover:text-[#22c55e] border border-white/10 rounded transition-colors text-left px-4 text-sm";
+                        btn.innerText = choice.text;
+                        btn.onclick = () => loadNode(choice.next, true);
+                        controls.appendChild(btn);
+                    });
+                }
+            } catch (error) {
+                console.error(error);
+                alert("Security Violation: Invalid move detected.");
+            }
+        }
+
+        // Initialize Game
+        loadNode('s1_start');
+    </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+    "s1_start": {
+      "text": "[SYSTEM ALERT] Multiple EDR alerts triggered on Host-WKSTN-402. High CPU usage detected.",
+      "containment": "0%",
+      "impact": "$5,000",
+      "choices": [
+        { "text": "Isolate the host from the network immediately", "next": "s1_isolate" },
+        { "text": "Pull memory dump and check active processes", "next": "s1_investigate" }
+      ]
+    },
+    "s1_isolate": {
+      "text": "[SUCCESS] Host isolated. However, lateral movement was already achieved. Active Directory is compromised.",
+      "containment": "40%",
+      "impact": "$25,000",
+      "choices": [
+        { "text": "Force password reset for all domain admins", "next": "s1_reset_ad" },
+        { "text": "Shut down the domain controller", "next": "s1_shutdown_dc" }
+      ]
+    },
+    "s1_investigate": {
+      "text": "[FATAL] While you were analyzing memory, the ransomware payload executed. 400 endpoints encrypted.",
+      "containment": "0%",
+      "impact": "$1,500,000",
+      "choices": [
+        { "text": "Initiate Disaster Recovery Plan", "next": "s1_dr" },
+        { "text": "Contact Ransomware Negotiators", "next": "s1_negotiate" }
+      ]
+    }
+  }
